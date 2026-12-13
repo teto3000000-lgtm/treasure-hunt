@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hidden Treasure Hunt</title>
+<meta name="claude:search" content="A hidden object party game for friends. Players take turns finding a ring, money, a key and other items hidden in a crowded picture of emojis, and the fastest total time wins.">
+<style>
+:root{box-sizing:border-box;--bg:#e8f3ee;--ink:#12332b;--card:#fff;--hot:#c2255c;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f231e;--ink:#e6f4ee;--card:#1b362f;--hot:#ff7aa8}}
+:root[data-theme="dark"]{--bg:#0f231e;--ink:#e6f4ee;--card:#1b362f;--hot:#ff7aa8}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{font-size:1.8rem;margin:0 0 8px}
+input,button.big{font:inherit;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;margin-top:10px}
+input{border:2px solid var(--ink);background:var(--card);color:var(--ink)}
+button.big{border:0;background:var(--hot);color:var(--bg);font-weight:700}
+#bar{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:8px}
+#scene{position:relative;width:100%;aspect-ratio:3/4;background:var(--card);border-radius:14px;overflow:hidden;touch-action:manipulation}
+#scene button{position:absolute;border:0;background:none;padding:0;line-height:1;transform:translate(-50%,-50%);cursor:pointer}
+#scene .found{outline:3px solid var(--hot);border-radius:50%}
+[hidden]{display:none!important}
+li{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Hidden Treasure Hunt</h1>
+<section id="start">
+<p>Pass the phone around. Each player finds 5 hidden items. A wrong tap adds 3 seconds. Fastest time wins.</p>
+<input id="name" placeholder="Player name" aria-label="Player name">
+<button class="big" id="go">Start hunting</button>
+<ol id="board"></ol>
+</section>
+<section id="play" hidden>
+<div id="bar"><span id="target"></span><span id="time"></span></div>
+<div id="scene"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const items=[["💍","ring"],["💵","money"],["🔑","key"],["⌚","watch"],["💎","diamond"],["🕶️","sunglasses"],["🪙","coin"],["📱","phone"]];
+const junk="🍀🌵🌸🍄🍋🍓🐸🐢🦋🐝🎈🎲🧦🧩⚽🍩🥑🌽🐙🦀🍭🎸🧸🪁🌻🍇🐞🦜🥨🧁".match(/./gu);
+const rnd=n=>Math.floor(Math.random()*n);
+let scores=[],list,step,t0,penalty,timer,player;
+function secs(){return (Date.now()-t0)/1000+penalty}
+function add(ch,x,y,size){
+  const b=document.createElement("button");
+  b.textContent=ch;
+  b.style.cssText=`left:${x}%;top:${y}%;font-size:${size}px;rotate:${rnd(80)-40}deg`;
+  $("scene").append(b);return b;
+}
+function build(){
+  $("scene").innerHTML="";
+  const cells=[];
+  for(let r=0;r<16;r++)for(let c=0;c<12;c++)cells.push([4+c*8.36,3+r*6.26]);
+  cells.sort(()=>Math.random()-.5);
+  list=[...items].sort(()=>Math.random()-.5).slice(0,5);
+  cells.forEach(([x,y],i)=>{
+    const item=list[i];
+    const b=add(item?item[0]:junk[rnd(junk.length)],x,y,item?19:21+rnd(7));
+    b.onclick=()=>{
+      if(!item||item!==list[step]){penalty+=3;return}
+      b.classList.add("found");
+      if(++step===5)finish();else show();
+    };
+    if(item)b.style.zIndex=1;
+  });
+}
+function show(){$("target").textContent=`Find the ${list[step][1]} ${list[step][0]}`}
+function finish(){
+  clearInterval(timer);
+  scores.push([player,secs()]);scores.sort((a,b)=>a[1]-b[1]);
+  $("board").replaceChildren(...scores.map(([n,s])=>{const li=document.createElement("li");li.textContent=`${n}: ${s.toFixed(1)} seconds`;return li}));
+  $("name").value="";$("go").textContent="Next player";
+  $("play").hidden=true;$("start").hidden=false;
+}
+$("go").onclick=()=>{
+  player=$("name").value.trim()||`Player ${scores.length+1}`;
+  step=0;penalty=0;t0=Date.now();
+  $("start").hidden=true;$("play").hidden=false;
+  build();show();
+  timer=setInterval(()=>$("time").textContent=secs().toFixed(1)+" s",100);
+};
+</script>
+</body>
+</html>
